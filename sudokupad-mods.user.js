@@ -41,7 +41,29 @@
   const showsDigit = ({ placed, corner, centre }, d) =>
     placed != null ? placed === d : corner.includes(d) || centre.includes(d);
 
-  const core = { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit };
+  // Autofill writes, add-only, grouped as [{type: 'corner'|'centre', digit, cells}].
+  // marks[i] = {corner, centre}. mode: 'snyder' | 'corner' | 'centre' (all candidates).
+  const autofillPlan = (grid, marks, mode) => {
+    const groups = new Map();
+    const add = (type, d, i) => {
+      const k = type + d;
+      if (!groups.has(k)) groups.set(k, { type, digit: d, cells: [] });
+      groups.get(k).cells.push(i);
+    };
+    if (mode === 'snyder') {
+      for (const { box, digit, cells } of snyderPairs(grid)) {
+        const marked = grid.boxes[box].some(i => grid.placed[i] == null && marks[i].corner.includes(digit));
+        if (!marked) cells.forEach(i => add('corner', digit, i));
+      }
+    } else {
+      grid.placed.forEach((_, i) => {
+        if (!marks[i][mode].length) candidates(grid, i).forEach(d => add(mode, d, i));
+      });
+    }
+    return [...groups.values()];
+  };
+
+  const core = { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit, autofillPlan };
   if (typeof module !== 'undefined') { module.exports = core; return; }
 
   // ---- SudokuPad adapter (page context) ----
@@ -125,20 +147,69 @@
     }, true);
   };
 
-  // Bivalue button: fifth slot in the aux row (undo/redo/check/select), selects every bivalue cell.
-  const installBivalueButton = app => {
+  // Aux row = the undo/redo/check/select buttons next to the keypad.
+  const addAuxButton = (id, title, svgBody, onClick) => {
     const btn = document.createElement('button');
-    btn.id = 'control-spm-bivalue'; // spm = sudokupad-mods, kept apart from SudokuPad's own control-* ids
-    btn.title = 'Select bivalue cells';
+    btn.id = id;
+    btn.title = title;
     btn.innerHTML = '<div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">'
-      + '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'
-      + '<text x="12" y="16" font-size="9" font-family="sans-serif" text-anchor="middle">1 2</text></svg></div>';
-    btn.addEventListener('click', () => {
-      app.deselect(); // app.select appends to the current selection
-      app.select(bivalueCells(buildGrid(app)).map(i => app.puzzle.cells[i]));
-    });
+      + svgBody + '</svg></div>';
+    btn.addEventListener('click', onClick);
     document.querySelector('.controls-aux')?.append(btn); // layout missing: lose the button, not the script
   };
 
-  Framework.getApp().then(app => { installDoubleClick(app); installBivalueButton(app); });
+  // Bivalue button: selects every bivalue cell. spm = sudokupad-mods, kept apart from SudokuPad's control-* ids.
+  const installBivalueButton = app => addAuxButton('control-spm-bivalue', 'Select bivalue cells',
+    '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'
+    + '<text x="12" y="16" font-size="9" font-family="sans-serif" text-anchor="middle">1 2</text>',
+    () => {
+      app.deselect(); // app.select appends to the current selection
+      app.select(bivalueCells(buildGrid(app)).map(i => app.puzzle.cells[i]));
+    });
+
+  // Autofill button + its mode setting (SudokuPad settings > Gameplay).
+  const AUTOFILL_SETTING = 'spmautofill'; // no hyphen: setting names become body classes matched by prefix
+  const AUTOFILL_MODES = { snyder: 'Snyder (corner)', corner: 'All (corner)', centre: 'All (centre)' };
+  const ACTION = { corner: 'pencilmarks', centre: 'candidates' }; // Puzzle.ToolToAction
+  const installAutofill = app => {
+    Framework.addSetting({
+      group: 'gameplay', name: AUTOFILL_SETTING, content: 'Autofill marks', tag: 'multi',
+      options: Object.entries(AUTOFILL_MODES).map(([value, content]) => ({ value, content })),
+      style: 'display: flex; gap: 0.5rem;',
+      // Added after SudokuPad's settings init, which drops unknown names from its saved settings,
+      // so the choice is kept under its own storage key.
+      onToggle: val => Framework.setData(AUTOFILL_SETTING, val),
+    });
+    const stored = Framework.getData(AUTOFILL_SETTING);
+    Framework.setSetting(AUTOFILL_SETTING, Object.hasOwn(AUTOFILL_MODES, stored) ? stored : 'snyder');
+
+    addAuxButton('control-spm-autofill', 'Autofill marks',
+      '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'
+      + '<text x="7" y="10" font-size="6" font-family="sans-serif">1</text>'
+      + '<text x="17" y="10" font-size="6" font-family="sans-serif" text-anchor="end">2</text>'
+      + '<text x="7" y="18" font-size="6" font-family="sans-serif">3</text>',
+      () => {
+        const p = app.puzzle, mode = Framework.getSetting(AUTOFILL_SETTING);
+        const marks = p.cells.map(cellState);
+        const plan = autofillPlan(buildGrid(app), marks, Object.hasOwn(AUTOFILL_MODES, mode) ? mode : 'snyder');
+        if (!plan.length) return; // nothing to add: no empty undo group
+        const saved = [...p.selectedCells];
+        app.act({ type: 'groupstart' });
+        try {
+          // Targets never hold the digit already, so SudokuPad's toggle adds it to all of them.
+          // arg must be a string: SudokuPad calls val.toLowerCase() on it.
+          for (const { type, digit, cells } of plan) {
+            app.deselect();
+            app.select(cells.map(i => p.cells[i]));
+            app.act({ type: ACTION[type], arg: String(digit) });
+          }
+        } finally { // a throw must not leave the undo group open
+          app.deselect();
+          app.select(saved);
+          app.act({ type: 'groupend' });
+        }
+      });
+  };
+
+  Framework.getApp().then(app => { installDoubleClick(app); installBivalueButton(app); installAutofill(app); });
 })();
