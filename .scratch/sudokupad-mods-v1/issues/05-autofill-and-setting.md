@@ -20,3 +20,5 @@ Notes:
 - SudokuPad drops unknown setting names from its saved settings when it loads, so the mode is also saved under its own `Framework.setData('spmautofill')` key and restored at startup.
 - SudokuPad's mark actions need the digit as a string (`arg: String(digit)`). Writes run in `try/finally` so an error can't leave the undo group open.
 - The mode is stored as a plain string. A value forced in through the URL (`?setting-spmautofill`) is not checked when you click.
+
+**2026-12-06 (agent):** Fix: under Tampermonkey, clicking Autofill threw `Cannot read properties of undefined (reading 'length')`. Cause: `Framework.getApp()` resolves a tick before `app.init()` runs `initSettings`, so the script installed first. `initSettings` then reset `spmautofill` to `undefined`, and `onToggle` saved that over the stored choice. The browser test injected after init, so it missed this. Now `onToggle` saves only valid modes and puts an invalid value back from storage (default `snyder`), and the click checks the mode again. Reproduced and verified in the browser by running `Framework.initSettings` after install.
