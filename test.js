@@ -77,34 +77,50 @@ assert.deepStrictEqual(d7, [...sevens, 27, 28].sort((a, b) => a - b)); // exactl
 dm[45].corner = [7];        // marked and a candidate -> listed once
 assert.strictEqual(digitCells(tiny, dm, 7).filter(i => i === 45).length, 1);
 
-// autofillPlan: add-only writes grouped by (type, digit). No marks anywhere = fresh grid.
+// autofillPlan: resets the mode's mark type to what the mode computes; the other type is untouched.
+// Removals come first, then adds, grouped by (type, digit). No marks anywhere = fresh grid.
 const noMarks = grid => grid.placed.map(() => ({ corner: [], centre: [] }));
 const box0 = plan => plan.filter(w => w.cells.every(i => tiny.boxes[0].includes(i)));
 // Snyder: the 7 pair in box 0 gets corner-marked.
 assert.deepStrictEqual(box0(autofillPlan(tiny, noMarks(tiny), 'snyder')), [{ type: 'corner', digit: 7, cells: [19, 20] }]);
-// Any existing corner 7 in box 0 (even on another cell) skips that box/digit.
-const m7 = noMarks(tiny); m7[18].corner = [7];
-assert.deepStrictEqual(box0(autofillPlan(tiny, m7, 'snyder')), []);
-// A centre 7 does not block Snyder corner marks.
-const c7 = noMarks(tiny); c7[19].centre = [7];
-assert.strictEqual(box0(autofillPlan(tiny, c7, 'snyder')).length, 1);
+// A stray corner 7 elsewhere in box 0 is removed and the pair still written; centre marks are left alone.
+const m7 = noMarks(tiny); m7[18].corner = [7]; m7[19].corner = [7]; m7[18].centre = [8];
+assert.deepStrictEqual(box0(autofillPlan(tiny, m7, 'snyder')), [
+  { type: 'corner', digit: 7, cells: [18] },
+  { type: 'corner', digit: 7, cells: [20] },
+]);
 
-// All candidates: every empty cell with no marks of that type gets all its candidates.
+// All candidates: every empty cell's marks of that type become exactly its candidates.
 const plan = autofillPlan(tiny, noMarks(tiny), 'centre');
 assert.ok(plan.every(w => w.type === 'centre'));
-const written = i => plan.filter(w => w.cells.includes(i)).map(w => w.digit);
-assert.deepStrictEqual(written(18), [8, 9]);
-assert.deepStrictEqual(written(0), []); // placed
-// A cell with any centre mark is left alone in centre mode, but still filled in corner mode.
-const c1 = noMarks(tiny); c1[18].centre = [8];
-assert.ok(!autofillPlan(tiny, c1, 'centre').some(w => w.cells.includes(18)));
-assert.ok(autofillPlan(tiny, c1, 'corner').some(w => w.cells.includes(18)));
+const written = (pl, i) => pl.filter(w => w.cells.includes(i)).map(w => w.digit);
+assert.deepStrictEqual(written(plan, 18), [8, 9]);
+assert.deepStrictEqual(written(plan, 0), []); // placed
+// r3c1 (18) has candidates 8, 9: a conflicting 1 is removed, 8 kept, 9 added; its corner marks are untouched.
+const c1 = noMarks(tiny); c1[18].centre = [1, 8]; c1[18].corner = [1];
+const cp = autofillPlan(tiny, c1, 'centre');
+assert.deepStrictEqual(cp.filter(w => w.cells.includes(18)), [
+  { type: 'centre', digit: 1, cells: [18] },
+  { type: 'centre', digit: 9, cells: cp.find(w => w.digit === 9).cells },
+]);
+// Hidden marks under a placed digit and marks outside the puzzle's digits are left alone.
+const c2 = noMarks(tiny); c2[0].corner = [5]; c2[18].corner = [0, NaN, 8, 9];
+assert.ok(!autofillPlan(tiny, c2, 'corner').some(w => w.cells.includes(0) || w.cells.includes(18)));
 
-// Running twice adds nothing: apply the plan, re-plan, expect empty.
-const apply = (marks, plan) => { plan.forEach(w => w.cells.forEach(i => marks[i][w.type].push(w.digit))); return marks; };
+// Running twice changes nothing. apply mirrors SudokuPad: remove if every target holds the digit, else add.
+const apply = (marks, plan) => {
+  for (const w of plan) {
+    const all = w.cells.every(i => marks[i][w.type].includes(w.digit));
+    w.cells.forEach(i => { marks[i][w.type] = all ? marks[i][w.type].filter(d => d !== w.digit) : [...marks[i][w.type], w.digit]; });
+  }
+  return marks;
+};
 for (const mode of ['snyder', 'corner', 'centre']) {
   const marks = apply(noMarks(g), autofillPlan(g, noMarks(g), mode));
   assert.deepStrictEqual(autofillPlan(g, marks, mode), [], mode);
+  // From messy marks too: every write is all-add or all-remove, so the reset lands in one pass.
+  const messy = noMarks(g); messy[2][mode === 'centre' ? 'centre' : 'corner'] = [1, 7, 9]; messy[3].corner = [5];
+  assert.deepStrictEqual(autofillPlan(g, apply(messy, autofillPlan(g, messy, mode)), mode), [], mode);
 }
 
 // conflictPlan: removals of marks whose digit a placed digit in a seen cell rules out.

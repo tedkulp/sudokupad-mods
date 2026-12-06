@@ -16,4 +16,4 @@
 
 **Snyder mark**: A corner mark recording that, within a box, a digit is a candidate in exactly two cells, and both are marked.
 
-**Autofill**: Writing marks for the whole grid in one undoable step. Either *Snyder* (default: Snyder marks only) or *all candidates* (every candidate of every empty cell), written as corner marks or as centre marks.
+**Autofill**: Resetting one mark type across the whole grid to match the placed digits, in one undoable step. Either *Snyder* (default: Snyder marks only) or *all candidates* (every candidate of every empty cell), written as corner marks or as centre marks.
