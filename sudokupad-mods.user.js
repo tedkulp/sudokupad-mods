@@ -42,7 +42,8 @@
     placed != null ? placed === d : corner.includes(d) || centre.includes(d);
 
   // Autofill writes, add-only, grouped as [{type: 'corner'|'centre', digit, cells}].
-  // marks[i] = {corner, centre}. mode: 'snyder' | 'corner' | 'centre' (all candidates).
+  // marks[i] = {corner, centre}. mode: 'snyder', or 'corner' / 'centre' = all candidates as that mark type
+  // (those two keys double as the mark type below).
   const autofillPlan = (grid, marks, mode) => {
     const groups = new Map();
     const add = (type, d, i) => {
@@ -52,6 +53,7 @@
     };
     if (mode === 'snyder') {
       for (const { box, digit, cells } of snyderPairs(grid)) {
+        // Marks under a placed digit are hidden, so they don't count as "already marked".
         const marked = grid.boxes[box].some(i => grid.placed[i] == null && marks[i].corner.includes(digit));
         if (!marked) cells.forEach(i => add('corner', digit, i));
       }
@@ -147,12 +149,13 @@
     }, true);
   };
 
-  // Aux row = the undo/redo/check/select buttons next to the keypad.
+  // Aux row = the undo/redo/check/select buttons next to the keypad. Icons share a cell-outline frame.
   const addAuxButton = (id, title, svgBody, onClick) => {
     const btn = document.createElement('button');
     btn.id = id;
     btn.title = title;
     btn.innerHTML = '<div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">'
+      + '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'
       + svgBody + '</svg></div>';
     btn.addEventListener('click', onClick);
     document.querySelector('.controls-aux')?.append(btn); // layout missing: lose the button, not the script
@@ -160,8 +163,7 @@
 
   // Bivalue button: selects every bivalue cell. spm = sudokupad-mods, kept apart from SudokuPad's control-* ids.
   const installBivalueButton = app => addAuxButton('control-spm-bivalue', 'Select bivalue cells',
-    '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'
-    + '<text x="12" y="16" font-size="9" font-family="sans-serif" text-anchor="middle">1 2</text>',
+    '<text x="12" y="16" font-size="9" font-family="sans-serif" text-anchor="middle">1 2</text>',
     () => {
       app.deselect(); // app.select appends to the current selection
       app.select(bivalueCells(buildGrid(app)).map(i => app.puzzle.cells[i]));
@@ -169,7 +171,7 @@
 
   // Autofill button + its mode setting (SudokuPad settings > Gameplay).
   const AUTOFILL_SETTING = 'spmautofill'; // no hyphen: setting names become body classes matched by prefix
-  const AUTOFILL_MODES = { snyder: 'Snyder (corner)', corner: 'All (corner)', centre: 'All (centre)' };
+  const AUTOFILL_MODES = { snyder: 'Snyder (corner)', corner: 'All candidates (corner)', centre: 'All candidates (centre)' };
   const ACTION = { corner: 'pencilmarks', centre: 'candidates' }; // Puzzle.ToolToAction
   const installAutofill = app => {
     Framework.addSetting({
@@ -184,14 +186,13 @@
     Framework.setSetting(AUTOFILL_SETTING, Object.hasOwn(AUTOFILL_MODES, stored) ? stored : 'snyder');
 
     addAuxButton('control-spm-autofill', 'Autofill marks',
-      '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'
-      + '<text x="7" y="10" font-size="6" font-family="sans-serif">1</text>'
+      '<text x="7" y="10" font-size="6" font-family="sans-serif">1</text>'
       + '<text x="17" y="10" font-size="6" font-family="sans-serif" text-anchor="end">2</text>'
       + '<text x="7" y="18" font-size="6" font-family="sans-serif">3</text>',
       () => {
-        const p = app.puzzle, mode = Framework.getSetting(AUTOFILL_SETTING);
+        const p = app.puzzle, mode = Framework.getSetting(AUTOFILL_SETTING); // validated at install
         const marks = p.cells.map(cellState);
-        const plan = autofillPlan(buildGrid(app), marks, Object.hasOwn(AUTOFILL_MODES, mode) ? mode : 'snyder');
+        const plan = autofillPlan(buildGrid(app), marks, mode);
         if (!plan.length) return; // nothing to add: no empty undo group
         const saved = [...p.selectedCells];
         app.act({ type: 'groupstart' });
