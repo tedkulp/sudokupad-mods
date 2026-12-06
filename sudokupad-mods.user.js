@@ -47,16 +47,24 @@
   const showsDigit = ({ placed, corner, centre }, d) =>
     placed != null ? placed === d : corner.includes(d) || centre.includes(d);
 
-  // Autofill writes, add-only, grouped as [{type: 'corner'|'centre', digit, cells}].
+  // Mark writes grouped by (type, digit): add(type, d, i), then done() -> [{type: 'corner'|'centre', digit, cells}].
+  const markWrites = () => {
+    const groups = new Map();
+    return {
+      add: (type, d, i) => {
+        const k = type + d;
+        if (!groups.has(k)) groups.set(k, { type, digit: d, cells: [] });
+        groups.get(k).cells.push(i);
+      },
+      done: () => [...groups.values()],
+    };
+  };
+
+  // Autofill writes, add-only.
   // marks[i] = {corner, centre}. mode: 'snyder', or 'corner' / 'centre' = all candidates as that mark type
   // (those two keys double as the mark type below).
   const autofillPlan = (grid, marks, mode) => {
-    const groups = new Map();
-    const add = (type, d, i) => {
-      const k = type + d;
-      if (!groups.has(k)) groups.set(k, { type, digit: d, cells: [] });
-      groups.get(k).cells.push(i);
-    };
+    const { add, done } = markWrites();
     if (mode === 'snyder') {
       for (const { box, digit, cells } of snyderPairs(grid)) {
         // Marks under a placed digit are hidden, so they don't count as "already marked".
@@ -68,10 +76,26 @@
         if (!marks[i][mode].length) candidates(grid, i).forEach(d => add(mode, d, i));
       });
     }
-    return [...groups.values()];
+    return done();
   };
 
-  const core = { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit, autofillPlan };
+  // Conflicting-mark removals: marks in empty cells whose digit isn't a candidate there.
+  // Placed cells have no candidates, so their hidden marks are skipped explicitly. Marks outside the
+  // puzzle's digits (a 7 in a 6x6, letters read as NaN) aren't candidates either, but no placed digit
+  // rules them out, so they stay.
+  const conflictPlan = (grid, marks) => {
+    const { add, done } = markWrites();
+    grid.placed.forEach((p, i) => {
+      if (p != null) return;
+      const c = candidates(grid, i);
+      for (const type of ['corner', 'centre']) {
+        for (const d of marks[i][type]) if (grid.digits.includes(d) && !c.includes(d)) add(type, d, i);
+      }
+    });
+    return done();
+  };
+
+  const core = { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit, autofillPlan, conflictPlan };
   if (typeof module !== 'undefined') { module.exports = core; return; }
 
   // ---- SudokuPad adapter (page context) ----
@@ -179,6 +203,28 @@
   const AUTOFILL_SETTING = 'spmautofill'; // no hyphen: setting names become body classes matched by prefix
   const AUTOFILL_MODES = { snyder: 'Snyder (corner)', corner: 'All candidates (corner)', centre: 'All candidates (centre)' };
   const ACTION = { corner: 'pencilmarks', centre: 'candidates' }; // Puzzle.ToolToAction
+
+  // Apply a plan as one undo group, then restore the selection. SudokuPad's mark actions toggle a digit
+  // across the selection: they add it unless every selected cell already holds it, then remove it.
+  // So a plan must be all-add (no target holds the digit) or all-remove (every target holds it).
+  const applyPlan = (app, plan) => {
+    if (!plan.length) return; // nothing to do: no empty undo group
+    const p = app.puzzle, saved = [...p.selectedCells];
+    app.act({ type: 'groupstart' });
+    try {
+      // arg must be a string: SudokuPad calls val.toLowerCase() on it.
+      for (const { type, digit, cells } of plan) {
+        app.deselect();
+        app.select(cells.map(i => p.cells[i]));
+        app.act({ type: ACTION[type], arg: String(digit) });
+      }
+    } finally { // a throw must not leave the undo group open
+      app.deselect();
+      app.select(saved);
+      app.act({ type: 'groupend' });
+    }
+  };
+
   const validMode = m => (Object.hasOwn(AUTOFILL_MODES, m) ? m : null);
   const storedMode = () => validMode(Framework.getData(AUTOFILL_SETTING)) ?? 'snyder';
   const installAutofill = app => {
@@ -201,27 +247,16 @@
       + '<text x="17" y="10" font-size="6" font-family="sans-serif" text-anchor="end">2</text>'
       + '<text x="7" y="18" font-size="6" font-family="sans-serif">3</text>',
       () => {
-        const p = app.puzzle, mode = validMode(Framework.getSetting(AUTOFILL_SETTING)) ?? storedMode();
-        const marks = p.cells.map(cellState);
-        const plan = autofillPlan(buildGrid(app), marks, mode);
-        if (!plan.length) return; // nothing to add: no empty undo group
-        const saved = [...p.selectedCells];
-        app.act({ type: 'groupstart' });
-        try {
-          // Targets never hold the digit already, so SudokuPad's toggle adds it to all of them.
-          // arg must be a string: SudokuPad calls val.toLowerCase() on it.
-          for (const { type, digit, cells } of plan) {
-            app.deselect();
-            app.select(cells.map(i => p.cells[i]));
-            app.act({ type: ACTION[type], arg: String(digit) });
-          }
-        } finally { // a throw must not leave the undo group open
-          app.deselect();
-          app.select(saved);
-          app.act({ type: 'groupend' });
-        }
+        const mode = validMode(Framework.getSetting(AUTOFILL_SETTING)) ?? storedMode();
+        applyPlan(app, autofillPlan(buildGrid(app), app.puzzle.cells.map(cellState), mode)); // all-add
       });
   };
 
-  Framework.getApp().then(app => { installDoubleClick(app); installBivalueButton(app); installAutofill(app); });
+  // Remove-conflicting-marks button: decided from the grid, so it works with Check Pencilmarks on or off.
+  const installConflictButton = app => addAuxButton('control-spm-conflicts', 'Remove conflicting marks',
+    '<text x="7" y="10" font-size="6" font-family="sans-serif">1</text>'
+    + '<line x1="6" y1="18" x2="18" y2="6" stroke="currentColor" stroke-width="2"/>',
+    () => applyPlan(app, conflictPlan(buildGrid(app), app.puzzle.cells.map(cellState)))); // all-remove
+
+  Framework.getApp().then(app => { installDoubleClick(app); installBivalueButton(app); installAutofill(app); installConflictButton(app); });
 })();
