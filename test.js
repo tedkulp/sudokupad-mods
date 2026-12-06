@@ -1,6 +1,6 @@
 // Run: node test.js
 const assert = require('node:assert');
-const { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit } = require('./sudokupad-mods.user.js');
+const { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit, autofillPlan } = require('./sudokupad-mods.user.js');
 
 // Plain 9x9 sudoku grid model: row/col/box "sees", digits from a string ('.' = empty).
 function classicGrid(str) {
@@ -56,5 +56,35 @@ assert.ok(!showsDigit({ placed: 3, corner: [5], centre: [5] }, 5));
 assert.ok(showsDigit({ placed: null, corner: [1, 5], centre: [] }, 5));
 assert.ok(showsDigit({ placed: null, corner: [], centre: [5] }, 5));
 assert.ok(!showsDigit({ placed: null, corner: [1], centre: [2] }, 5));
+
+// autofillPlan: add-only writes grouped by (type, digit). No marks anywhere = fresh grid.
+const noMarks = grid => grid.placed.map(() => ({ corner: [], centre: [] }));
+const box0 = plan => plan.filter(w => w.cells.every(i => tiny.boxes[0].includes(i)));
+// Snyder: the 7 pair in box 0 gets corner-marked.
+assert.deepStrictEqual(box0(autofillPlan(tiny, noMarks(tiny), 'snyder')), [{ type: 'corner', digit: 7, cells: [19, 20] }]);
+// Any existing corner 7 in box 0 (even on another cell) skips that box/digit.
+const m7 = noMarks(tiny); m7[18].corner = [7];
+assert.deepStrictEqual(box0(autofillPlan(tiny, m7, 'snyder')), []);
+// A centre 7 does not block Snyder corner marks.
+const c7 = noMarks(tiny); c7[19].centre = [7];
+assert.strictEqual(box0(autofillPlan(tiny, c7, 'snyder')).length, 1);
+
+// All candidates: every empty cell with no marks of that type gets all its candidates.
+const plan = autofillPlan(tiny, noMarks(tiny), 'centre');
+assert.ok(plan.every(w => w.type === 'centre'));
+const written = i => plan.filter(w => w.cells.includes(i)).map(w => w.digit);
+assert.deepStrictEqual(written(18), [8, 9]);
+assert.deepStrictEqual(written(0), []); // placed
+// A cell with any centre mark is left alone in centre mode, but still filled in corner mode.
+const c1 = noMarks(tiny); c1[18].centre = [8];
+assert.ok(!autofillPlan(tiny, c1, 'centre').some(w => w.cells.includes(18)));
+assert.ok(autofillPlan(tiny, c1, 'corner').some(w => w.cells.includes(18)));
+
+// Running twice adds nothing: apply the plan, re-plan, expect empty.
+const apply = (marks, plan) => { plan.forEach(w => w.cells.forEach(i => marks[i][w.type].push(w.digit))); return marks; };
+for (const mode of ['snyder', 'corner', 'centre']) {
+  const marks = apply(noMarks(g), autofillPlan(g, noMarks(g), mode));
+  assert.deepStrictEqual(autofillPlan(g, marks, mode), [], mode);
+}
 
 console.log('ok');
