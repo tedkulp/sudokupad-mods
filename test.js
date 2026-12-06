@@ -1,0 +1,56 @@
+// Run: node test.js
+const assert = require('node:assert');
+const { candidates, bivalueCells, snyderPairs } = require('./sudokupad-mods.user.js');
+
+// Plain 9x9 sudoku grid model: row/col/box "sees", digits from a string ('.' = empty).
+function classicGrid(str) {
+  const rc = i => [Math.floor(i / 9), i % 9];
+  const box = i => { const [r, c] = rc(i); return Math.floor(r / 3) * 3 + Math.floor(c / 3); };
+  const idx = [...Array(81).keys()];
+  return {
+    digits: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    cells: [...str].map(ch => (ch === '.' ? null : Number(ch))),
+    seen: idx.map(i => idx.filter(j => j !== i && (rc(i)[0] === rc(j)[0] || rc(i)[1] === rc(j)[1] || box(i) === box(j)))),
+    boxes: [...Array(9).keys()].map(b => idx.filter(i => box(i) === b)),
+  };
+}
+
+const g = classicGrid(
+  '53..7....' +
+  '6..195...' +
+  '.98....6.' +
+  '8...6...3' +
+  '4..8.3..1' +
+  '7...2...6' +
+  '.6....28.' +
+  '...419..5' +
+  '....8..79'
+);
+
+// r1c3: row has 5,3,7; col has 8; box has 5,3,6,9,8 -> {1,2,4}
+assert.deepStrictEqual(candidates(g, 2), [1, 2, 4]);
+// Placed cells have no candidates.
+assert.deepStrictEqual(candidates(g, 0), []);
+// r5c5: row 4,8,3,1; col 7,9,6,2,1,8; box 6,8,3,2 -> {5}
+assert.deepStrictEqual(candidates(g, 40), [5]);
+
+// Bivalue: every returned cell has exactly two candidates, and none are missed.
+const bv = bivalueCells(g);
+const expectBv = g.cells.map((_, i) => i).filter(i => candidates(g, i).length === 2);
+assert.deepStrictEqual(bv, expectBv);
+assert.ok(bv.length > 0);
+
+// Snyder: each pair is a box/digit with exactly two candidate cells.
+for (const p of snyderPairs(g)) {
+  assert.strictEqual(p.cells.length, 2);
+  assert.deepStrictEqual(p.cells, g.boxes[p.box].filter(i => candidates(g, i).includes(p.digit)));
+}
+
+// Tiny fixture: box 0 has 1-6 placed; its r3 cells (18,19,20) each allow 7,8,9 -> no pairs.
+const top = '123......' + '456......';
+assert.ok(!snyderPairs(classicGrid(top + '.'.repeat(63))).some(p => p.box === 0));
+// A 7 at r4c1 (index 27) knocks 7 out of r3c1 -> Snyder pair 7 in box 0 = r3c2, r3c3.
+const tiny = classicGrid(top + '.'.repeat(9) + '7' + '.'.repeat(53));
+assert.deepStrictEqual(snyderPairs(tiny).filter(p => p.box === 0), [{ box: 0, digit: 7, cells: [19, 20] }]);
+
+console.log('ok');

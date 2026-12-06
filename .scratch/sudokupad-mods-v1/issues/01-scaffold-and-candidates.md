@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: claimed
 
 
 # Userscript scaffold + candidate engine
