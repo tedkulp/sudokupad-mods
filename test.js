@@ -1,6 +1,6 @@
 // Run: node test.js
 const assert = require('node:assert');
-const { candidates, bivalueCells, snyderPairs } = require('./sudokupad-mods.user.js');
+const { candidates, bivalueCells, snyderPairs, showsDigit } = require('./sudokupad-mods.user.js');
 
 // Plain 9x9 sudoku grid model: row/col/box "sees", digits from a string ('.' = empty).
 function classicGrid(str) {
@@ -44,5 +44,12 @@ assert.deepStrictEqual(snyderPairs(tiny).filter(p => p.box === 0), [{ box: 0, di
 // Bivalue: in that fixture only r3c1 is down to two (8, 9).
 assert.deepStrictEqual(bivalueCells(tiny), [18]);
 assert.deepStrictEqual(bivalueCells(classicGrid('.'.repeat(81))), []);
+
+// showsDigit: placed digit wins; marks only count in empty cells.
+assert.ok(showsDigit({ placed: 5, corner: [], centre: [] }, 5));
+assert.ok(!showsDigit({ placed: 3, corner: [5], centre: [5] }, 5));
+assert.ok(showsDigit({ placed: null, corner: [1, 5], centre: [] }, 5));
+assert.ok(showsDigit({ placed: null, corner: [], centre: [5] }, 5));
+assert.ok(!showsDigit({ placed: null, corner: [1], centre: [2] }, 5));
 
 console.log('ok');

@@ -34,7 +34,11 @@
     return pairs;
   };
 
-  const core = { candidates, bivalueCells, snyderPairs };
+  // Marks are hidden under a placed digit, so only an empty cell's marks count.
+  const showsDigit = ({ placed, corner, centre }, d) =>
+    placed != null ? placed === d : corner.includes(d) || centre.includes(d);
+
+  const core = { candidates, bivalueCells, snyderPairs, showsDigit };
   if (typeof module !== 'undefined') { module.exports = core; return; }
 
   // ---- SudokuPad adapter (page context) ----
@@ -67,6 +71,7 @@
     return boxes;
   };
 
+  // Unused until tickets 03-05 (candidate selection, bivalue, autofill).
   const buildGrid = app => {
     const cells = app.puzzle.cells;
     const info = Checker.getPuzzleInfo();
@@ -82,13 +87,37 @@
     };
   };
 
-  Framework.getApp().then(app => {
-    app.puzzle.on('act', (_, action) => {
-      if (action.type !== 'select') return;
-      const sel = app.puzzle.selectedCells;
-      if (sel.length !== 1) return;
-      const i = app.puzzle.cells.indexOf(sel[0]);
-      console.log('[sudokupad-mods] candidates', i, candidates(buildGrid(app), i));
-    });
+  const cellState = cell => ({
+    placed: placed(cell),
+    corner: cell.propGet('corner').map(Number),
+    centre: cell.propGet('centre').map(Number),
   });
+
+  // Double-click a keypad digit: undo whatever the two clicks entered, then select matching cells.
+  const DIGIT_BUTTON = 'button.digit[data-control="value"]';
+  const installDoubleClick = app => {
+    const p = app.puzzle;
+    let pending = null, baseline = null;
+    // Capture phase runs before SudokuPad's own handler, so the stack length predates the click's entry.
+    // pointerdown has no click count, so stash there and commit on the first click's mousedown (detail 1).
+    document.addEventListener('pointerdown', ev => {
+      if (ev.target.closest?.(DIGIT_BUTTON)) pending = p.undoStack.length;
+    }, true);
+    document.addEventListener('mousedown', ev => {
+      if (ev.target.closest?.(DIGIT_BUTTON) && (ev.detail <= 1 || baseline == null)) baseline = pending;
+    }, true);
+    document.addEventListener('dblclick', ev => {
+      const btn = ev.target.closest?.(DIGIT_BUTTON);
+      if (!btn || ev.shiftKey) return; // Shift + double-click is feature 2 (ticket 03).
+      // ponytail: undo-stack length is an undocumented internal. Each click adds at most one entry,
+      // so never undo more than 2: a stale baseline can't eat the solver's real moves.
+      for (let n = 0; baseline != null && p.undoStack.length > baseline && n < 2; n++) app.undoOnce();
+      baseline = null;
+      const d = Number(btn.dataset.value);
+      app.deselect(); // app.select appends to the current selection
+      app.select(p.cells.filter(c => showsDigit(cellState(c), d)));
+    }, true);
+  };
+
+  Framework.getApp().then(installDoubleClick);
 })();
