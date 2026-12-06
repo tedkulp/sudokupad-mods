@@ -19,6 +19,9 @@
     return grid.digits.filter(d => !taken.has(d));
   };
 
+  const candidateCells = (grid, d) =>
+    grid.placed.map((_, i) => i).filter(i => candidates(grid, i).includes(d));
+
   const bivalueCells = grid =>
     grid.placed.map((_, i) => i).filter(i => candidates(grid, i).length === 2);
 
@@ -38,7 +41,7 @@
   const showsDigit = ({ placed, corner, centre }, d) =>
     placed != null ? placed === d : corner.includes(d) || centre.includes(d);
 
-  const core = { candidates, bivalueCells, snyderPairs, showsDigit };
+  const core = { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit };
   if (typeof module !== 'undefined') { module.exports = core; return; }
 
   // ---- SudokuPad adapter (page context) ----
@@ -71,7 +74,6 @@
     return boxes;
   };
 
-  // Unused until tickets 03-05 (candidate selection, bivalue, autofill).
   const buildGrid = app => {
     const cells = app.puzzle.cells;
     const info = Checker.getPuzzleInfo();
@@ -93,7 +95,8 @@
     centre: cell.propGet('centre').map(Number),
   });
 
-  // Double-click a keypad digit: undo whatever the two clicks entered, then select matching cells.
+  // Double-click a keypad digit: undo whatever the two clicks entered, then select matching cells
+  // (with Shift: cells where the digit is a candidate).
   const DIGIT_BUTTON = 'button.digit[data-control="value"]';
   const installDoubleClick = app => {
     const p = app.puzzle;
@@ -108,14 +111,17 @@
     }, true);
     document.addEventListener('dblclick', ev => {
       const btn = ev.target.closest?.(DIGIT_BUTTON);
-      if (!btn || ev.shiftKey) return; // Shift + double-click is feature 2 (ticket 03).
+      if (!btn) return;
       // ponytail: undo-stack length is an undocumented internal. Each click adds at most one entry,
       // so never undo more than 2: a stale baseline can't eat the solver's real moves.
       for (let n = 0; baseline != null && p.undoStack.length > baseline && n < 2; n++) app.undoOnce();
       baseline = null;
       const d = Number(btn.dataset.value);
       app.deselect(); // app.select appends to the current selection
-      app.select(p.cells.filter(c => showsDigit(cellState(c), d)));
+      // Grid is read after the undo, so the clicks' own entries don't knock out candidates.
+      app.select(ev.shiftKey
+        ? candidateCells(buildGrid(app), d).map(i => p.cells[i])
+        : p.cells.filter(c => showsDigit(cellState(c), d)));
     }, true);
   };
 
