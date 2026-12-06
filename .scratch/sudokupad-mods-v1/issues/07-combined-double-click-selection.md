@@ -69,3 +69,13 @@ Double-clicking a keypad digit undoes the digit entries the two clicks made, the
 - How double-clicks are detected and undone (the undo baseline from ticket 02).
 - Giving Shift + double-click a new behaviour.
 - The Bivalue button's marks rule (ticket 04).
+
+**2026-12-06 (implementation, branch `07-combined-double-click-selection`):**
+Added `digitCells(grid, marks, d)` to the pure core: the union of `candidateCells(grid, d)` and the cells where `showsDigit` holds, with `placed` taken from the grid so hidden marks never count. The keypad `dblclick` handler now selects `digitCells` and ignores `shiftKey`. spec.md was already updated at triage.
+
+- [ ] Double-click 5 selects exactly placed + marked + candidate cells; grid unchanged: helper tested; **needs browser check**
+- [ ] Shift + double-click 5 does the same; grid unchanged: no `shiftKey` branch left; **needs browser check**. Shift may change what the two clicks enter, but the undo counts undo-stack entries rather than what was entered, so it should still work.
+- [x] `test.js` covers the helper: placed, marked, conflicting mark, candidate whose marks leave the digit out; excludes an unmarked non-candidate and a placed cell with a hidden mark; exact-list check
+- [x] `node test.js` passes
+
+Status left at `claimed` until the browser check passes; flip it to `done` after that.
