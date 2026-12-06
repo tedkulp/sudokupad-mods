@@ -128,16 +128,16 @@
   // Bivalue button: fifth slot in the aux row (undo/redo/check/select), selects every bivalue cell.
   const installBivalueButton = app => {
     const btn = document.createElement('button');
-    btn.id = 'control-spm-bivalue';
+    btn.id = 'control-spm-bivalue'; // spm = sudokupad-mods, kept apart from SudokuPad's own control-* ids
     btn.title = 'Select bivalue cells';
     btn.innerHTML = '<div class="icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">'
       + '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'
       + '<text x="12" y="16" font-size="9" font-family="sans-serif" text-anchor="middle">1 2</text></svg></div>';
     btn.addEventListener('click', () => {
-      app.deselect();
+      app.deselect(); // app.select appends to the current selection
       app.select(bivalueCells(buildGrid(app)).map(i => app.puzzle.cells[i]));
     });
-    document.querySelector('.controls-aux').append(btn);
+    document.querySelector('.controls-aux')?.append(btn); // layout missing: lose the button, not the script
   };
 
   Framework.getApp().then(app => { installDoubleClick(app); installBivalueButton(app); });
