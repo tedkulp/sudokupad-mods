@@ -15,9 +15,9 @@ Vocabulary: see `GLOSSARY.md`.
 ## Features
 1. **Double-click keypad digit** (Shift ignored) → select every cell with that digit placed, in a visible corner/centre mark (conflicting marks included), or as a candidate (whatever the cell's marks say).
 2. *(merged into 1; Shift + double-click no longer has its own behaviour)*
-3. **Autofill button** (next to keypad) → one undoable group, add-only. Setting (3-way, SudokuPad settings menu):
-   - *Snyder (corner)* (default): for each box and digit with exactly 2 candidate cells, corner-mark both; skip the box/digit if any corner mark of that digit already exists in the box.
-   - *All candidates (corner)* / *All candidates (centre)*: write every candidate into empty cells with no marks of that type.
+3. **Autofill button** (next to keypad) → one undoable group that resets the setting's mark type to match the placed digits: in every empty cell, marks of that type become exactly what the mode computes (wrong ones removed, missing ones added). The other mark type, marks hidden under placed digits, and marks outside the puzzle's digits are untouched. Setting (3-way, SudokuPad settings menu):
+   - *Snyder (corner)* (default): corner marks = the Snyder pairs (each box and digit with exactly 2 candidate cells); every other corner mark is removed.
+   - *All candidates (corner)* / *All candidates (centre)*: marks of that type = every candidate of the cell.
 4. **Bivalue button** (next to keypad) → select every bivalue cell. A cell with marks (corner or centre) counts only its marked candidates (marks ∩ candidates); an unmarked cell counts all its candidates. Snyder-only corner marks count too: known false positives.
 
 5. **Remove conflicting marks button** (next to keypad) → one undoable group: remove every conflicting mark (corner and centre) in the grid. Works whether or not Check Pencilmarks is on.

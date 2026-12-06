@@ -68,23 +68,22 @@
     };
   };
 
-  // Autofill writes, add-only.
-  // marks[i] = {corner, centre}. mode: 'snyder', or 'corner' / 'centre' = all candidates as that mark type
-  // (those two keys double as the mark type below).
+  // Autofill writes: resets the mode's mark type in every empty cell to what the mode computes (removals
+  // first, then adds); the other type is untouched. marks[i] = {corner, centre}. mode: 'snyder' (corner
+  // marks = Snyder pairs only), or 'corner' / 'centre' = all candidates as that mark type.
+  // Hidden marks under a placed digit and marks outside the puzzle's digits are left alone, as in conflictPlan.
   const autofillPlan = (grid, marks, mode) => {
-    const { add, done } = markWrites();
-    if (mode === 'snyder') {
-      for (const { box, digit, cells } of snyderPairs(grid)) {
-        // Marks under a placed digit are hidden, so they don't count as "already marked".
-        const marked = grid.boxes[box].some(i => grid.placed[i] == null && marks[i].corner.includes(digit));
-        if (!marked) cells.forEach(i => add('corner', digit, i));
-      }
-    } else {
-      grid.placed.forEach((_, i) => {
-        if (!marks[i][mode].length) candidates(grid, i).forEach(d => add(mode, d, i));
-      });
-    }
-    return done();
+    const type = mode === 'snyder' ? 'corner' : mode;
+    const target = grid.placed.map((_, i) => new Set(mode === 'snyder' ? [] : candidates(grid, i)));
+    if (mode === 'snyder') for (const { digit, cells } of snyderPairs(grid)) cells.forEach(i => target[i].add(digit));
+    const remove = markWrites(), add = markWrites();
+    grid.placed.forEach((p, i) => {
+      if (p != null) return;
+      const have = marks[i][type];
+      for (const d of have) if (grid.digits.includes(d) && !target[i].has(d)) remove.add(type, d, i);
+      for (const d of target[i]) if (!have.includes(d)) add.add(type, d, i);
+    });
+    return [...remove.done(), ...add.done()];
   };
 
   // Conflicting-mark removals: marks in empty cells whose digit isn't a candidate there.
@@ -212,7 +211,7 @@
 
   // Apply a plan as one undo group, then restore the selection. SudokuPad's mark actions toggle a digit
   // across the selection: they add it unless every selected cell already holds it, then remove it.
-  // So a plan must be all-add (no target holds the digit) or all-remove (every target holds it).
+  // So each write must be all-add (no target holds the digit) or all-remove (every target holds it).
   const applyPlan = (app, plan) => {
     if (!plan.length) return; // nothing to do: no empty undo group
     const p = app.puzzle, saved = [...p.selectedCells];
@@ -254,7 +253,7 @@
       + '<text x="7" y="18" font-size="6" font-family="sans-serif">3</text>',
       () => {
         const mode = validMode(Framework.getSetting(AUTOFILL_SETTING)) ?? storedMode();
-        applyPlan(app, autofillPlan(buildGrid(app), app.puzzle.cells.map(cellState), mode)); // all-add
+        applyPlan(app, autofillPlan(buildGrid(app), app.puzzle.cells.map(cellState), mode)); // removals, then adds
       });
   };
 
