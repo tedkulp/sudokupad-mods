@@ -13,8 +13,8 @@ Vocabulary: see `GLOSSARY.md`.
 - Never read `app.currentPuzzle.solution`.
 
 ## Features
-1. **Double-click keypad digit** → select every cell with that digit placed or in a visible corner/centre mark.
-2. **Shift + double-click keypad digit** → select every cell where that digit is a candidate.
+1. **Double-click keypad digit** (Shift ignored) → select every cell with that digit placed, in a visible corner/centre mark (conflicting marks included), or as a candidate (whatever the cell's marks say).
+2. *(merged into 1; Shift + double-click no longer has its own behaviour)*
 3. **Autofill button** (next to keypad) → one undoable group, add-only. Setting (3-way, SudokuPad settings menu):
    - *Snyder (corner)* (default): for each box and digit with exactly 2 candidate cells, corner-mark both; skip the box/digit if any corner mark of that digit already exists in the box.
    - *All candidates (corner)* / *All candidates (centre)*: write every candidate into empty cells with no marks of that type.
