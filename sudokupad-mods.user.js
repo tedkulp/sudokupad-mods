@@ -71,6 +71,7 @@
     return boxes;
   };
 
+  // Unused until tickets 03-05 (candidate selection, bivalue, autofill).
   const buildGrid = app => {
     const cells = app.puzzle.cells;
     const info = Checker.getPuzzleInfo();
@@ -92,25 +93,29 @@
     centre: cell.propGet('centre').map(Number),
   });
 
-  const selectCells = (app, cells) => { app.deselect(); app.select(cells); };
-
   // Double-click a keypad digit: undo whatever the two clicks entered, then select matching cells.
   const DIGIT_BUTTON = 'button.digit[data-control="value"]';
   const installDoubleClick = app => {
     const p = app.puzzle;
-    let baseline = null, lastDown = 0;
+    let pending = null, baseline = null;
     // Capture phase runs before SudokuPad's own handler, so the stack length predates the click's entry.
+    // pointerdown has no click count, so stash there and commit on the first click's mousedown (detail 1).
     document.addEventListener('pointerdown', ev => {
-      if (!ev.target.closest?.(DIGIT_BUTTON)) return;
-      if (ev.timeStamp - lastDown > 600) baseline = p.undoStack.length;
-      lastDown = ev.timeStamp;
+      if (ev.target.closest?.(DIGIT_BUTTON)) pending = p.undoStack.length;
+    }, true);
+    document.addEventListener('mousedown', ev => {
+      if (ev.target.closest?.(DIGIT_BUTTON) && (ev.detail <= 1 || baseline == null)) baseline = pending;
     }, true);
     document.addEventListener('dblclick', ev => {
       const btn = ev.target.closest?.(DIGIT_BUTTON);
-      if (!btn) return;
-      for (let n = 0; baseline != null && p.undoStack.length > baseline && n < 10; n++) app.undoOnce();
+      if (!btn || ev.shiftKey) return; // Shift + double-click is feature 2 (ticket 03).
+      // ponytail: undo-stack length is an undocumented internal. Each click adds at most one entry,
+      // so never undo more than 2: a stale baseline can't eat the solver's real moves.
+      for (let n = 0; baseline != null && p.undoStack.length > baseline && n < 2; n++) app.undoOnce();
+      baseline = null;
       const d = Number(btn.dataset.value);
-      selectCells(app, p.cells.filter(c => showsDigit(cellState(c), d)));
+      app.deselect(); // app.select appends to the current selection
+      app.select(p.cells.filter(c => showsDigit(cellState(c), d)));
     }, true);
   };
 
