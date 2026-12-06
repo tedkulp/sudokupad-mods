@@ -47,6 +47,14 @@
   const showsDigit = ({ placed, corner, centre }, d) =>
     placed != null ? placed === d : corner.includes(d) || centre.includes(d);
 
+  // Double-click selection: cells showing d (placed or a visible mark, conflicting ones included) plus
+  // d's candidate cells, whatever their marks say. marks[i] = {corner, centre}.
+  const digitCells = (grid, marks, d) => {
+    const cand = new Set(candidateCells(grid, d));
+    return grid.placed.map((_, i) => i)
+      .filter(i => cand.has(i) || showsDigit({ ...marks[i], placed: grid.placed[i] }, d));
+  };
+
   // Mark writes grouped by (type, digit): add(type, d, i), then done() -> [{type: 'corner'|'centre', digit, cells}].
   const markWrites = () => {
     const groups = new Map();
@@ -95,7 +103,7 @@
     return done();
   };
 
-  const core = { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit, autofillPlan, conflictPlan };
+  const core = { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit, digitCells, autofillPlan, conflictPlan };
   if (typeof module !== 'undefined') { module.exports = core; return; }
 
   // ---- SudokuPad adapter (page context) ----
@@ -149,8 +157,8 @@
     centre: cell.propGet('centre').map(Number),
   });
 
-  // Double-click a keypad digit: undo whatever the two clicks entered, then select matching cells
-  // (with Shift: cells where the digit is a candidate).
+  // Double-click a keypad digit (Shift ignored): undo whatever the two clicks entered, then select
+  // the digit's cells (digitCells).
   const DIGIT_BUTTON = 'button.digit[data-control="value"]';
   const installDoubleClick = app => {
     const p = app.puzzle;
@@ -173,9 +181,7 @@
       const d = Number(btn.dataset.value);
       app.deselect(); // app.select appends to the current selection
       // Grid is read after the undo, so the clicks' own entries don't knock out candidates.
-      app.select(ev.shiftKey
-        ? candidateCells(buildGrid(app), d).map(i => p.cells[i])
-        : p.cells.filter(c => showsDigit(cellState(c), d)));
+      app.select(digitCells(buildGrid(app), p.cells.map(cellState), d).map(i => p.cells[i]));
     }, true);
   };
 
