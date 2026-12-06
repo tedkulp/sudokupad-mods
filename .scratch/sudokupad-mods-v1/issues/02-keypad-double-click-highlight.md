@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: claimed
 Blocked by: 01
 
 # Double-click keypad digit selects matching cells

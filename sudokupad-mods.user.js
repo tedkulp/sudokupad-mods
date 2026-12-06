@@ -34,7 +34,11 @@
     return pairs;
   };
 
-  const core = { candidates, bivalueCells, snyderPairs };
+  // Marks are hidden under a placed digit, so only an empty cell's marks count.
+  const showsDigit = ({ placed, corner, centre }, d) =>
+    placed != null ? placed === d : corner.includes(d) || centre.includes(d);
+
+  const core = { candidates, bivalueCells, snyderPairs, showsDigit };
   if (typeof module !== 'undefined') { module.exports = core; return; }
 
   // ---- SudokuPad adapter (page context) ----
@@ -82,13 +86,33 @@
     };
   };
 
-  Framework.getApp().then(app => {
-    app.puzzle.on('act', (_, action) => {
-      if (action.type !== 'select') return;
-      const sel = app.puzzle.selectedCells;
-      if (sel.length !== 1) return;
-      const i = app.puzzle.cells.indexOf(sel[0]);
-      console.log('[sudokupad-mods] candidates', i, candidates(buildGrid(app), i));
-    });
+  const cellState = cell => ({
+    placed: placed(cell),
+    corner: cell.propGet('corner').map(Number),
+    centre: cell.propGet('centre').map(Number),
   });
+
+  const selectCells = (app, cells) => { app.deselect(); app.select(cells); };
+
+  // Double-click a keypad digit: undo whatever the two clicks entered, then select matching cells.
+  const DIGIT_BUTTON = 'button.digit[data-control="value"]';
+  const installDoubleClick = app => {
+    const p = app.puzzle;
+    let baseline = null, lastDown = 0;
+    // Capture phase runs before SudokuPad's own handler, so the stack length predates the click's entry.
+    document.addEventListener('pointerdown', ev => {
+      if (!ev.target.closest?.(DIGIT_BUTTON)) return;
+      if (ev.timeStamp - lastDown > 600) baseline = p.undoStack.length;
+      lastDown = ev.timeStamp;
+    }, true);
+    document.addEventListener('dblclick', ev => {
+      const btn = ev.target.closest?.(DIGIT_BUTTON);
+      if (!btn) return;
+      for (let n = 0; baseline != null && p.undoStack.length > baseline && n < 10; n++) app.undoOnce();
+      const d = Number(btn.dataset.value);
+      selectCells(app, p.cells.filter(c => showsDigit(cellState(c), d)));
+    }, true);
+  };
+
+  Framework.getApp().then(installDoubleClick);
 })();
