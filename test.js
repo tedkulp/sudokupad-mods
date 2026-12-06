@@ -1,6 +1,6 @@
 // Run: node test.js
 const assert = require('node:assert');
-const { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit, autofillPlan } = require('./sudokupad-mods.user.js');
+const { candidates, candidateCells, bivalueCells, snyderPairs, showsDigit, autofillPlan, conflictPlan } = require('./sudokupad-mods.user.js');
 
 // Plain 9x9 sudoku grid model: row/col/box "sees", digits from a string ('.' = empty).
 function classicGrid(str) {
@@ -94,5 +94,23 @@ for (const mode of ['snyder', 'corner', 'centre']) {
   const marks = apply(noMarks(g), autofillPlan(g, noMarks(g), mode));
   assert.deepStrictEqual(autofillPlan(g, marks, mode), [], mode);
 }
+
+// conflictPlan: removals of marks whose digit a placed digit in a seen cell rules out.
+// tiny: box 0 has 1-6 placed, 7 at r4c1 (27). r3c1 (18) candidates 8,9.
+const cm = noMarks(tiny);
+cm[18].corner = [1, 8];   // 1 placed in its box -> conflicting; 8 is a candidate -> kept
+cm[18].centre = [7, 9];   // 7 placed in its column -> conflicting; 9 kept
+cm[19].corner = [7];      // 7 is still a candidate at r3c2 -> kept
+cm[0].corner = [2]; cm[0].centre = [3]; // hidden under a placed 1 -> ignored
+assert.deepStrictEqual(conflictPlan(tiny, cm), [
+  { type: 'corner', digit: 1, cells: [18] },
+  { type: 'centre', digit: 7, cells: [18] },
+]);
+// Same (type, digit) across cells groups into one write.
+const cm2 = noMarks(tiny); cm2[18].corner = [7]; cm2[36].corner = [7]; // r5c1 sees the 7 at r4c1
+assert.deepStrictEqual(conflictPlan(tiny, cm2), [{ type: 'corner', digit: 7, cells: [18, 36] }]);
+// Nothing conflicts -> empty plan; autofilled marks never conflict.
+assert.deepStrictEqual(conflictPlan(tiny, noMarks(tiny)), []);
+assert.deepStrictEqual(conflictPlan(g, apply(noMarks(g), autofillPlan(g, noMarks(g), 'corner'))), []);
 
 console.log('ok');
