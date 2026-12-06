@@ -67,3 +67,15 @@ The userscript can add marks (Autofill) and select cells (Bivalue, double-click 
 - Acting on the selection only.
 - Flagging or recolouring marks: SudokuPad's built-in setting already does that.
 - Thermo/arrow/line constraints (v2).
+
+**2026-12-06 (implementation, branch `06-clear-red-marks-button`):**
+Built `conflictPlan(grid, marks)` in the pure core and a "Remove conflicting marks" aux-row button (`#control-spm-conflicts`). Autofill's undo-group/selection-restore write loop is now a shared `applyPlan`, and the (type, digit) grouping is a shared `markWrites`. Review fix: marks whose digit is outside the puzzle's digits (e.g. 7 in a 6x6, letters) are kept, since no placed digit rules them out.
+
+- [ ] Button visible, matches neighbours' size: uses shared `addAuxButton`; **needs browser check**
+- [x] Removes exactly the conflicting corner + centre marks: planner tested; **browser check pending**
+- [ ] One undo restores all; selection restored: same `applyPlan` path as Autofill; **needs browser check**
+- [x] Second click adds no undo entry: empty plan returns before `groupstart`
+- [x] Same with Check Pencilmarks on/off: decided from grid state, not DOM
+- [x] `test.js` covers the planner: all five cases, plus grouping, out-of-range digits, autofill-then-conflict = empty
+
+Status left at `claimed` until the browser check passes; flip it to `done` after that.
