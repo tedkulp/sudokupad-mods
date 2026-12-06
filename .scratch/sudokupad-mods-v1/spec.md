@@ -1,0 +1,29 @@
+# Spec: sudokupad-mods v1
+
+Vocabulary: see `GLOSSARY.md`.
+
+## Platform
+- Single Tampermonkey userscript, `@match https://sudokupad.app/*`, `@grant none` (page context).
+- Talks to SudokuPad internals: `Framework.getApp()`, `app.puzzle.cells`, `cell.propGet('given'|'normal'|'centre'|'corner')`, `app.act({type, arg})` with `groupstart`/`groupend` for single-undo, `Checker.getPuzzleInfo()` + `PuzzleTools.seenCageCells(cell, info)` for "sees", `Framework.addSetting` for settings. Internals are undocumented (verified against v0.616.0).
+- Dev: Tampermonkey loads the local file. Later: GitHub raw URL with `@updateURL`.
+
+## Candidates
+- Digit d is a candidate in an empty cell unless a placed digit d sits in a cell it sees (rows, cols, boxes, extra regions, cages, anti-knight, anti-king, diagonals as SudokuPad knows them).
+- Always computed; never derived from the solver's marks.
+- Never read `app.currentPuzzle.solution`.
+
+## Features
+1. **Double-click keypad digit** → select every cell with that digit placed or in a visible corner/centre mark.
+2. **Shift + double-click keypad digit** → select every cell where that digit is a candidate.
+3. **Autofill button** (next to keypad) → one undoable group, add-only. Setting (3-way, SudokuPad settings menu):
+   - *Snyder (corner)* (default): for each box and digit with exactly 2 candidate cells, corner-mark both; skip the box/digit if any corner mark of that digit already exists in the box.
+   - *All candidates (corner)* / *All candidates (centre)*: write every candidate into empty cells with no marks of that type.
+4. **Bivalue button** (next to keypad) → select every bivalue cell.
+
+## Double-click side effects
+The two clicks enter the digit into any selected cells. Undo those entries, then select. Fallback if flaky: only act on double-click when nothing is selected.
+
+## Out of scope
+- Bad-mark flagging: use built-in "check pencilmarks" setting.
+- Thermo/arrow/line logic: v2.
+- Reading the embedded solution: never.
