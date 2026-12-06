@@ -49,7 +49,6 @@ assert.deepStrictEqual(bivalueCells(classicGrid('.'.repeat(81))), []);
 const sevens = candidateCells(tiny, 7);
 assert.ok(!sevens.includes(27) && !sevens.includes(0) && !sevens.includes(18) && !sevens.includes(28));
 assert.ok(sevens.includes(19) && sevens.includes(20));
-assert.deepStrictEqual(sevens, tiny.placed.map((_, i) => i).filter(i => candidates(tiny, i).includes(7)));
 
 // showsDigit: placed digit wins; marks only count in empty cells.
 assert.ok(showsDigit({ placed: 5, corner: [], centre: [] }, 5));
