@@ -13,7 +13,7 @@ Vocabulary: see `GLOSSARY.md`.
 - Never read `app.currentPuzzle.solution`.
 
 ## Features
-1. **Double-click keypad digit** (Shift ignored) → select every cell with that digit placed, in a visible corner/centre mark (conflicting marks included), or as a candidate (whatever the cell's marks say).
+1. **Double-click keypad digit** (Shift ignored) → select every cell with that digit placed, in a visible corner/centre mark (conflicting marks included), or as a candidate in an empty cell with no marks (a marked cell without the digit had it eliminated).
 2. *(merged into 1; Shift + double-click no longer has its own behaviour)*
 3. **Autofill button** (next to keypad) → one undoable group that resets the setting's mark type to match the placed digits: in every empty cell, marks of that type become exactly what the mode computes (wrong ones removed, missing ones added). The other mark type, marks hidden under placed digits, and marks outside the puzzle's digits are untouched. Setting (3-way, SudokuPad settings menu):
    - *Snyder (corner)* (default): corner marks = the Snyder pairs (each box and digit with exactly 2 candidate cells); every other corner mark is removed.

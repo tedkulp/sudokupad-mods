@@ -48,11 +48,14 @@
     placed != null ? placed === d : corner.includes(d) || centre.includes(d);
 
   // Double-click selection: cells showing d (placed or a visible mark, conflicting ones included) plus
-  // d's candidate cells, whatever their marks say. marks[i] = {corner, centre}.
+  // unmarked cells where d is a candidate. A marked cell without d had it eliminated, so it's skipped.
+  // marks[i] = {corner, centre}.
+  // ponytail: Snyder-only corner marks (e.g. 1 2 with d still open) hide d, as in bivalueCells.
   const digitCells = (grid, marks, d) => {
     const cand = new Set(candidateCells(grid, d));
+    const unmarked = i => !marks[i].corner.length && !marks[i].centre.length;
     return grid.placed.map((_, i) => i)
-      .filter(i => cand.has(i) || showsDigit({ ...marks[i], placed: grid.placed[i] }, d));
+      .filter(i => (cand.has(i) && unmarked(i)) || showsDigit({ ...marks[i], placed: grid.placed[i] }, d));
   };
 
   // Mark writes grouped by (type, digit): add(type, d, i), then done() -> [{type: 'corner'|'centre', digit, cells}].

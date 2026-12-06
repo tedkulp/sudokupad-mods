@@ -65,15 +65,15 @@ assert.ok(showsDigit({ placed: null, corner: [1, 5], centre: [] }, 5));
 assert.ok(showsDigit({ placed: null, corner: [], centre: [5] }, 5));
 assert.ok(!showsDigit({ placed: null, corner: [1], centre: [2] }, 5));
 
-// digitCells: placed, shown in a mark, or a candidate. In tiny, 7 is placed at 27.
+// digitCells: placed, shown in a mark, or a candidate in a cell with no marks. In tiny, 7 is placed at 27.
 const dm = tiny.placed.map(() => ({ corner: [], centre: [] }));
 dm[0].corner = [7];         // placed 1 with a hidden 7 -> excluded
 dm[28].centre = [7];        // r4c2 sees the 7 (conflicting mark) -> included
-dm[19].corner = [8, 9];     // candidate 7, marks leave it out -> included
+dm[19].corner = [8, 9];     // candidate 7, but its marks leave it out (eliminated) -> excluded
 const d7 = digitCells(tiny, dm, 7);
-assert.ok([27, 28, 19, 20].every(i => d7.includes(i))); // 20: unmarked candidate
-assert.ok(!d7.includes(0) && !d7.includes(18)); // 18: empty, unmarked, 7 not a candidate
-assert.deepStrictEqual(d7, [...sevens, 27, 28].sort((a, b) => a - b)); // exactly: candidates + placed + conflicting mark
+assert.ok([27, 28, 20].every(i => d7.includes(i))); // 20: unmarked candidate
+assert.ok(!d7.includes(0) && !d7.includes(18) && !d7.includes(19)); // 18: empty, unmarked, 7 not a candidate
+assert.deepStrictEqual(d7, [...sevens.filter(i => i !== 19), 27, 28].sort((a, b) => a - b)); // exactly
 dm[45].corner = [7];        // marked and a candidate -> listed once
 assert.strictEqual(digitCells(tiny, dm, 7).filter(i => i === 45).length, 1);
 
