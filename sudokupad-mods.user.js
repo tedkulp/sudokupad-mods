@@ -173,24 +173,29 @@
   const AUTOFILL_SETTING = 'spmautofill'; // no hyphen: setting names become body classes matched by prefix
   const AUTOFILL_MODES = { snyder: 'Snyder (corner)', corner: 'All candidates (corner)', centre: 'All candidates (centre)' };
   const ACTION = { corner: 'pencilmarks', centre: 'candidates' }; // Puzzle.ToolToAction
+  const validMode = m => (Object.hasOwn(AUTOFILL_MODES, m) ? m : null);
+  const storedMode = () => validMode(Framework.getData(AUTOFILL_SETTING)) ?? 'snyder';
   const installAutofill = app => {
     Framework.addSetting({
       group: 'gameplay', name: AUTOFILL_SETTING, content: 'Autofill marks', tag: 'multi',
       options: Object.entries(AUTOFILL_MODES).map(([value, content]) => ({ value, content })),
       style: 'display: flex; gap: 0.5rem;',
-      // Added after SudokuPad's settings init, which drops unknown names from its saved settings,
-      // so the choice is kept under its own storage key.
-      onToggle: val => Framework.setData(AUTOFILL_SETTING, val),
+      // getApp() resolves a tick before app.init() runs initSettings, so this may install before or
+      // after it. Before: initSettings resets the setting to undefined. After: it already dropped the
+      // saved value as unknown. So the choice lives under its own storage key, and an invalid value
+      // is put back from there instead of being saved.
+      onToggle: val => (validMode(val)
+        ? Framework.setData(AUTOFILL_SETTING, val)
+        : Framework.setSetting(AUTOFILL_SETTING, storedMode())),
     });
-    const stored = Framework.getData(AUTOFILL_SETTING);
-    Framework.setSetting(AUTOFILL_SETTING, Object.hasOwn(AUTOFILL_MODES, stored) ? stored : 'snyder');
+    Framework.setSetting(AUTOFILL_SETTING, storedMode());
 
     addAuxButton('control-spm-autofill', 'Autofill marks',
       '<text x="7" y="10" font-size="6" font-family="sans-serif">1</text>'
       + '<text x="17" y="10" font-size="6" font-family="sans-serif" text-anchor="end">2</text>'
       + '<text x="7" y="18" font-size="6" font-family="sans-serif">3</text>',
       () => {
-        const p = app.puzzle, mode = Framework.getSetting(AUTOFILL_SETTING); // validated at install
+        const p = app.puzzle, mode = validMode(Framework.getSetting(AUTOFILL_SETTING)) ?? storedMode();
         const marks = p.cells.map(cellState);
         const plan = autofillPlan(buildGrid(app), marks, mode);
         if (!plan.length) return; // nothing to add: no empty undo group
