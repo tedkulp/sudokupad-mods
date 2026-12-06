@@ -12,6 +12,8 @@
 
 **Bivalue cell**: An empty cell with exactly two candidates. If the cell has marks (corner or centre), only its marked candidates count.
 
+**Conflicting mark**: A corner or centre mark in an empty cell whose digit is not a *candidate* there (the digit is placed in a cell it *sees*). SudokuPad draws these red when *Check Pencilmarks* is on.
+
 **Snyder mark**: A corner mark recording that, within a box, a digit is a candidate in exactly two cells, and both are marked.
 
 **Autofill**: Writing marks for the whole grid in one undoable step. Either *Snyder* (default: Snyder marks only) or *all candidates* (every candidate of every empty cell), written as corner marks or as centre marks.

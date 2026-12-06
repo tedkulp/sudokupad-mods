@@ -20,6 +20,8 @@ Vocabulary: see `GLOSSARY.md`.
    - *All candidates (corner)* / *All candidates (centre)*: write every candidate into empty cells with no marks of that type.
 4. **Bivalue button** (next to keypad) → select every bivalue cell. A cell with marks (corner or centre) counts only its marked candidates (marks ∩ candidates); an unmarked cell counts all its candidates. Snyder-only corner marks count too: known false positives.
 
+5. **Remove conflicting marks button** (next to keypad) → one undoable group: remove every conflicting mark (corner and centre) in the grid. Works whether or not Check Pencilmarks is on.
+
 ## Double-click side effects
 The two clicks enter the digit into any selected cells. Undo those entries, then select. Fallback if flaky: only act on double-click when nothing is selected.
 
