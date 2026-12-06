@@ -18,7 +18,7 @@ Vocabulary: see `GLOSSARY.md`.
 3. **Autofill button** (next to keypad) → one undoable group, add-only. Setting (3-way, SudokuPad settings menu):
    - *Snyder (corner)* (default): for each box and digit with exactly 2 candidate cells, corner-mark both; skip the box/digit if any corner mark of that digit already exists in the box.
    - *All candidates (corner)* / *All candidates (centre)*: write every candidate into empty cells with no marks of that type.
-4. **Bivalue button** (next to keypad) → select every bivalue cell.
+4. **Bivalue button** (next to keypad) → select every bivalue cell. A cell with marks (corner or centre) counts only its marked candidates (marks ∩ candidates); an unmarked cell counts all its candidates. Snyder-only corner marks count too: known false positives.
 
 ## Double-click side effects
 The two clicks enter the digit into any selected cells. Undo those entries, then select. Fallback if flaky: only act on double-click when nothing is selected.

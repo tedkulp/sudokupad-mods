@@ -44,6 +44,14 @@ assert.deepStrictEqual(snyderPairs(tiny).filter(p => p.box === 0), [{ box: 0, di
 // Bivalue: in that fixture only r3c1 is down to two (8, 9).
 assert.deepStrictEqual(bivalueCells(tiny), [18]);
 assert.deepStrictEqual(bivalueCells(classicGrid('.'.repeat(81))), []);
+// With marks: a marked cell counts its marks (corner + centre) minus digits placed digits rule out.
+const bm = tiny.placed.map(() => ({ corner: [], centre: [] }));
+bm[19].corner = [7, 8];         // candidates 7,8,9 but marked 7 8 -> bivalue
+bm[20].centre = [7, 8, 9];      // three marks -> not bivalue
+bm[18].corner = [1, 2, 8];      // bivalue unmarked (8,9), but 1,2 are placed in its box -> 8 only -> not bivalue
+bm[22].corner = [7]; bm[22].centre = [8]; // corner + centre union -> bivalue
+assert.deepStrictEqual(bivalueCells(tiny, bm).filter(i => [18, 19, 20, 22].includes(i)), [19, 22]);
+assert.deepStrictEqual(bivalueCells(tiny, tiny.placed.map(() => ({ corner: [], centre: [] }))), [18]); // no marks = as before
 
 // candidateCells: empty cells where the digit is a candidate. In tiny, 7 is out of row 4, col 1 and box 3.
 const sevens = candidateCells(tiny, 7);
