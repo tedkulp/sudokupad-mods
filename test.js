@@ -9,7 +9,7 @@ function classicGrid(str) {
   const idx = [...Array(81).keys()];
   return {
     digits: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-    cells: [...str].map(ch => (ch === '.' ? null : Number(ch))),
+    placed: [...str].map(ch => (ch === '.' ? null : Number(ch))),
     seen: idx.map(i => idx.filter(j => j !== i && (rc(i)[0] === rc(j)[0] || rc(i)[1] === rc(j)[1] || box(i) === box(j)))),
     boxes: [...Array(9).keys()].map(b => idx.filter(i => box(i) === b)),
   };
@@ -34,23 +34,15 @@ assert.deepStrictEqual(candidates(g, 0), []);
 // r5c5: row 4,8,3,1; col 7,9,6,2,1,8; box 6,8,3,2 -> {5}
 assert.deepStrictEqual(candidates(g, 40), [5]);
 
-// Bivalue: every returned cell has exactly two candidates, and none are missed.
-const bv = bivalueCells(g);
-const expectBv = g.cells.map((_, i) => i).filter(i => candidates(g, i).length === 2);
-assert.deepStrictEqual(bv, expectBv);
-assert.ok(bv.length > 0);
-
-// Snyder: each pair is a box/digit with exactly two candidate cells.
-for (const p of snyderPairs(g)) {
-  assert.strictEqual(p.cells.length, 2);
-  assert.deepStrictEqual(p.cells, g.boxes[p.box].filter(i => candidates(g, i).includes(p.digit)));
-}
-
 // Tiny fixture: box 0 has 1-6 placed; its r3 cells (18,19,20) each allow 7,8,9 -> no pairs.
 const top = '123......' + '456......';
 assert.ok(!snyderPairs(classicGrid(top + '.'.repeat(63))).some(p => p.box === 0));
 // A 7 at r4c1 (index 27) knocks 7 out of r3c1 -> Snyder pair 7 in box 0 = r3c2, r3c3.
 const tiny = classicGrid(top + '.'.repeat(9) + '7' + '.'.repeat(53));
 assert.deepStrictEqual(snyderPairs(tiny).filter(p => p.box === 0), [{ box: 0, digit: 7, cells: [19, 20] }]);
+
+// Bivalue: in that fixture only r3c1 is down to two (8, 9).
+assert.deepStrictEqual(bivalueCells(tiny), [18]);
+assert.deepStrictEqual(bivalueCells(classicGrid('.'.repeat(81))), []);
 
 console.log('ok');

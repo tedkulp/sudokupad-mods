@@ -11,23 +11,23 @@
 (() => {
   'use strict';
 
-  // ---- Pure core. Grid model: {digits, cells: (number|null)[], seen: index[][], boxes: index[][]} ----
+  // ---- Pure core. Grid model: {digits, placed: (number|null)[], seen: index[][], boxes: index[][]} ----
 
   const candidates = (grid, i) => {
-    if (grid.cells[i] != null) return [];
-    const taken = new Set(grid.seen[i].map(j => grid.cells[j]));
+    if (grid.placed[i] != null) return [];
+    const taken = new Set(grid.seen[i].map(j => grid.placed[j]));
     return grid.digits.filter(d => !taken.has(d));
   };
 
   const bivalueCells = grid =>
-    grid.cells.map((_, i) => i).filter(i => candidates(grid, i).length === 2);
+    grid.placed.map((_, i) => i).filter(i => candidates(grid, i).length === 2);
 
   const snyderPairs = grid => {
     const pairs = [];
     grid.boxes.forEach((box, b) => {
-      const cands = box.map(i => [i, candidates(grid, i)]);
+      const boxCands = box.map(i => [i, candidates(grid, i)]);
       for (const d of grid.digits) {
-        const cells = cands.filter(([, c]) => c.includes(d)).map(([i]) => i);
+        const cells = boxCands.filter(([, c]) => c.includes(d)).map(([i]) => i);
         if (cells.length === 2) pairs.push({ box: b, digit: d, cells });
       }
     });
@@ -40,8 +40,8 @@
   // ---- SudokuPad adapter (page context) ----
 
   const placed = cell => {
-    const v = cell.propGet('given') ?? cell.propGet('normal');
-    return v == null || v === '' ? null : Number(v);
+    const v = cell.propGet('given') || cell.propGet('normal');
+    return v ? Number(v) : null;
   };
 
   // Same shape rule SudokuPad uses for default regions (feature-showseencells.js).
@@ -74,7 +74,8 @@
     const { rows, cols } = info;
     return {
       digits: [...Array(cols).keys()].map(n => n + 1),
-      cells: cells.map(placed),
+      placed: cells.map(placed),
+      // info.cages holds rows/cols/boxes/regions: SudokuPad's own Show Seen Cells relies on it.
       seen: cells.map((c, i) =>
         PuzzleTools.seenCageCells(c, info).map(s => index.get(s)).filter(j => j !== undefined && j !== i)),
       boxes: readBoxes(app, rows, cols),
@@ -82,7 +83,6 @@
   };
 
   Framework.getApp().then(app => {
-    window.sudokupadMods = { ...core, buildGrid: () => buildGrid(app) };
     app.puzzle.on('act', (_, action) => {
       if (action.type !== 'select') return;
       const sel = app.puzzle.selectedCells;
