@@ -10,7 +10,7 @@
 
 **Sees**: Two cells see each other if they share a row, column, box, extra region, cage, or variant relation SudokuPad knows about (anti-knight, anti-king, diagonal).
 
-**Bivalue cell**: An empty cell with exactly two candidates.
+**Bivalue cell**: An empty cell with exactly two candidates. If the cell has marks (corner or centre), only its marked candidates count.
 
 **Snyder mark**: A corner mark recording that, within a box, a digit is a candidate in exactly two cells, and both are marked.
 

@@ -22,8 +22,14 @@
   const candidateCells = (grid, d) =>
     grid.placed.map((_, i) => i).filter(i => candidates(grid, i).includes(d));
 
-  const bivalueCells = grid =>
-    grid.placed.map((_, i) => i).filter(i => candidates(grid, i).length === 2);
+  // marks[i] = {corner, centre}, optional. A marked cell counts its marks (minus digits ruled out by
+  // placed digits) instead of every candidate: the solver's marks are usually tighter.
+  // ponytail: Snyder-only corner marks (e.g. 1 2 with 7 still open) count as the cell's digits too.
+  const bivalueCells = (grid, marks) =>
+    grid.placed.map((_, i) => i).filter(i => {
+      const c = candidates(grid, i), m = marks ? [...marks[i].corner, ...marks[i].centre] : [];
+      return (m.length ? c.filter(d => m.includes(d)) : c).length === 2;
+    });
 
   const snyderPairs = grid => {
     const pairs = [];
@@ -166,7 +172,7 @@
     '<text x="12" y="16" font-size="9" font-family="sans-serif" text-anchor="middle">1 2</text>',
     () => {
       app.deselect(); // app.select appends to the current selection
-      app.select(bivalueCells(buildGrid(app)).map(i => app.puzzle.cells[i]));
+      app.select(bivalueCells(buildGrid(app), app.puzzle.cells.map(cellState)).map(i => app.puzzle.cells[i]));
     });
 
   // Autofill button + its mode setting (SudokuPad settings > Gameplay).
