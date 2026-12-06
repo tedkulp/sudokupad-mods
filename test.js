@@ -109,6 +109,9 @@ assert.deepStrictEqual(conflictPlan(tiny, cm), [
 // Same (type, digit) across cells groups into one write.
 const cm2 = noMarks(tiny); cm2[18].corner = [7]; cm2[36].corner = [7]; // r5c1 sees the 7 at r4c1
 assert.deepStrictEqual(conflictPlan(tiny, cm2), [{ type: 'corner', digit: 7, cells: [18, 36] }]);
+// Marks outside the puzzle's digits (0, letters read as NaN) aren't ruled out by a placed digit -> kept.
+const cm3 = noMarks(tiny); cm3[18].corner = [0, NaN]; cm3[18].centre = [10];
+assert.deepStrictEqual(conflictPlan(tiny, cm3), []);
 // Nothing conflicts -> empty plan; autofilled marks never conflict.
 assert.deepStrictEqual(conflictPlan(tiny, noMarks(tiny)), []);
 assert.deepStrictEqual(conflictPlan(g, apply(noMarks(g), autofillPlan(g, noMarks(g), 'corner'))), []);

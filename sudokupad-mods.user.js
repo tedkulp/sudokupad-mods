@@ -48,7 +48,7 @@
     placed != null ? placed === d : corner.includes(d) || centre.includes(d);
 
   // Mark writes grouped by (type, digit): add(type, d, i), then done() -> [{type: 'corner'|'centre', digit, cells}].
-  const planner = () => {
+  const markWrites = () => {
     const groups = new Map();
     return {
       add: (type, d, i) => {
@@ -64,7 +64,7 @@
   // marks[i] = {corner, centre}. mode: 'snyder', or 'corner' / 'centre' = all candidates as that mark type
   // (those two keys double as the mark type below).
   const autofillPlan = (grid, marks, mode) => {
-    const { add, done } = planner();
+    const { add, done } = markWrites();
     if (mode === 'snyder') {
       for (const { box, digit, cells } of snyderPairs(grid)) {
         // Marks under a placed digit are hidden, so they don't count as "already marked".
@@ -80,13 +80,17 @@
   };
 
   // Conflicting-mark removals: marks in empty cells whose digit isn't a candidate there.
-  // Placed cells have no candidates, so their hidden marks are skipped explicitly.
+  // Placed cells have no candidates, so their hidden marks are skipped explicitly. Marks outside the
+  // puzzle's digits (a 7 in a 6x6, letters read as NaN) aren't candidates either, but no placed digit
+  // rules them out, so they stay.
   const conflictPlan = (grid, marks) => {
-    const { add, done } = planner();
+    const { add, done } = markWrites();
     grid.placed.forEach((p, i) => {
       if (p != null) return;
       const c = candidates(grid, i);
-      for (const type of ['corner', 'centre']) marks[i][type].forEach(d => c.includes(d) || add(type, d, i));
+      for (const type of ['corner', 'centre']) {
+        for (const d of marks[i][type]) if (grid.digits.includes(d) && !c.includes(d)) add(type, d, i);
+      }
     });
     return done();
   };
