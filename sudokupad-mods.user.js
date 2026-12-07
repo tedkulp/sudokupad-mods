@@ -4,6 +4,7 @@
 // @version      0.1.0
 // @description  Candidate-aware selection and autofill helpers for SudokuPad
 // @match        https://sudokupad.app/*
+// @license      MIT
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
