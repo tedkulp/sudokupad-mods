@@ -19,6 +19,7 @@ The three buttons sit in a column to the right of SudokuPad's Digit / Corner / C
 
 1. Install the [Tampermonkey](https://www.tampermonkey.net) browser extension.
 2. Open **[sudokupad-mods.user.js](https://raw.githubusercontent.com/tedkulp/sudokupad-mods/main/sudokupad-mods.user.js)** and click **Install** in the Tampermonkey tab that appears.
+   If you see the script's code instead, open Tampermonkey's dashboard, go to **Utilities → Import from URL**, and paste that link.
 3. Open any puzzle on `sudokupad.app`.
 
 Tampermonkey checks that URL for updates, so new versions arrive on their own.
