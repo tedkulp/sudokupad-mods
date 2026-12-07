@@ -187,8 +187,8 @@
     }, true);
   };
 
-  // Aux row = the undo/redo/check/select buttons next to the keypad. Icons share a cell-outline frame.
-  const addAuxButton = (id, title, svgBody, onClick) => {
+  // Our buttons sit beside SudokuPad's tool buttons (Digit/Corner/...). Icons share a cell-outline frame.
+  const addToolButton = (id, title, svgBody, onClick) => {
     const btn = document.createElement('button');
     btn.id = id;
     btn.title = title;
@@ -196,11 +196,13 @@
       + '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>'
       + svgBody + '</svg></div>';
     btn.addEventListener('click', onClick);
-    document.querySelector('.controls-aux')?.append(btn); // layout missing: lose the button, not the script
+    // .controls-tool is a 4-row grid that flows into new columns, so these form their own column
+    // right of Digit/Corner/Centre/Colour, in landscape and portrait alike.
+    document.querySelector('.controls-tool')?.append(btn); // layout missing: lose the button, not the script
   };
 
   // Bivalue button: selects every bivalue cell. spm = sudokupad-mods, kept apart from SudokuPad's control-* ids.
-  const installBivalueButton = app => addAuxButton('control-spm-bivalue', 'Select bivalue cells',
+  const installBivalueButton = app => addToolButton('control-spm-bivalue', 'Select bivalue cells',
     '<text x="12" y="16" font-size="9" font-family="sans-serif" text-anchor="middle">1 2</text>',
     () => {
       app.deselect(); // app.select appends to the current selection
@@ -250,7 +252,7 @@
     });
     Framework.setSetting(AUTOFILL_SETTING, storedMode());
 
-    addAuxButton('control-spm-autofill', 'Autofill marks',
+    addToolButton('control-spm-autofill', 'Autofill marks',
       '<text x="7" y="10" font-size="6" font-family="sans-serif">1</text>'
       + '<text x="17" y="10" font-size="6" font-family="sans-serif" text-anchor="end">2</text>'
       + '<text x="7" y="18" font-size="6" font-family="sans-serif">3</text>',
@@ -261,7 +263,7 @@
   };
 
   // Remove-conflicting-marks button: decided from the grid, so it works with Check Pencilmarks on or off.
-  const installConflictButton = app => addAuxButton('control-spm-conflicts', 'Remove conflicting marks',
+  const installConflictButton = app => addToolButton('control-spm-conflicts', 'Remove conflicting marks',
     '<text x="7" y="10" font-size="6" font-family="sans-serif">1</text>'
     + '<line x1="6" y1="18" x2="18" y2="6" stroke="currentColor" stroke-width="2"/>',
     () => applyPlan(app, conflictPlan(buildGrid(app), app.puzzle.cells.map(cellState)))); // all-remove
