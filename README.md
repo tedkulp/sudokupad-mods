@@ -18,8 +18,10 @@ The three buttons sit in a column to the right of SudokuPad's Digit / Corner / C
 ## Install
 
 1. Install the [Tampermonkey](https://www.tampermonkey.net) browser extension.
-2. In Tampermonkey, choose **Create a new script**, replace its contents with [`sudokupad-mods.user.js`](sudokupad-mods.user.js), and save.
+2. Open **[sudokupad-mods.user.js](https://raw.githubusercontent.com/tedkulp/sudokupad-mods/main/sudokupad-mods.user.js)** and click **Install** in the Tampermonkey tab that appears.
 3. Open any puzzle on `sudokupad.app`.
+
+Tampermonkey checks that URL for updates, so new versions arrive on their own.
 
 ## Limits
 
@@ -36,6 +38,8 @@ node test.js   # prints "ok"
 ```
 
 Terms used in the code and docs are defined in [GLOSSARY.md](GLOSSARY.md).
+
+Bump `@version` in the script header when releasing: Tampermonkey only updates installed copies when the version goes up.
 
 ## License
 

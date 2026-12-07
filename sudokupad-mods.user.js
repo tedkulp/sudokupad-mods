@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         sudokupad-mods
 // @namespace    https://github.com/tedkulp/sudokupad-mods
-// @version      0.1.0
+// @version      0.2.0
 // @description  Candidate-aware selection and autofill helpers for SudokuPad
 // @match        https://sudokupad.app/*
 // @license      MIT
 // @grant        none
 // @run-at       document-idle
+// @updateURL    https://raw.githubusercontent.com/tedkulp/sudokupad-mods/main/sudokupad-mods.user.js
+// @downloadURL  https://raw.githubusercontent.com/tedkulp/sudokupad-mods/main/sudokupad-mods.user.js
 // ==/UserScript==
 
 (() => {
