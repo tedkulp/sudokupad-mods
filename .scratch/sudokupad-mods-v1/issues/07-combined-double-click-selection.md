@@ -1,4 +1,4 @@
-Status: claimed
+Status: done
 Blocked by: 03
 Category: enhancement
 
@@ -81,3 +81,5 @@ Added `digitCells(grid, marks, d)` to the pure core: the union of `candidateCell
 Status left at `claimed` until the browser check passes; flip it to `done` after that.
 
 **2026-12-06 (follow-up, branch `double-click-respects-marks`):** Browser use showed a problem: after autofill and an X-Wing on 5s, double-clicking 5 still selected the cells where the 5 marks had just been removed, because they're candidates. The maintainer changed the rule: a candidate cell counts only when it has no marks. A marked cell counts only if it shows the digit. This replaces the triage decision "valid = candidate, even in a cell whose marks leave the digit out".
+
+**2026-12-06:** Browser check passed (maintainer). Status set to `done`.

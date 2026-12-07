@@ -1,4 +1,4 @@
-Status: claimed
+Status: done
 Blocked by: 01
 Category: enhancement
 
@@ -79,3 +79,5 @@ Built `conflictPlan(grid, marks)` in the pure core and a "Remove conflicting mar
 - [x] `test.js` covers the planner: all five cases, plus grouping, out-of-range digits, autofill-then-conflict = empty
 
 Status left at `claimed` until the browser check passes; flip it to `done` after that.
+
+**2026-12-06:** Browser check passed (maintainer). Status set to `done`.
